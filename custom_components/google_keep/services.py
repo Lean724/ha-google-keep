@@ -17,6 +17,7 @@ from .const import (
     ATTR_NOTE_ID,
     ATTR_TEXT,
     ATTR_TITLE,
+    CONF_DEFAULT_LIST,
     DOMAIN,
     LOGGER_NAME,
     SERVICE_ADD_ITEM,
@@ -63,7 +64,7 @@ ITEM_SCHEMA = vol.Schema(
 
 ADD_ITEM_SCHEMA = vol.Schema(
     {
-        vol.Required(ATTR_LIST_ID): str,
+        vol.Optional(ATTR_LIST_ID): str,
         vol.Required(ATTR_TEXT): str,
     }
 )
@@ -124,10 +125,15 @@ def async_setup_services(hass: HomeAssistant) -> None:
 
     async def handle_add_item(call: ServiceCall) -> None:
         coordinator = _first_coordinator(hass, call)
-        try:
-            await coordinator.api.async_add_item(
-                call.data[ATTR_LIST_ID], call.data[ATTR_TEXT]
+        list_id = call.data.get(ATTR_LIST_ID)
+        if not list_id:
+            list_id = coordinator.config_entry.options.get(CONF_DEFAULT_LIST)
+        if not list_id:
+            raise HomeAssistantError(
+                "No list_id provided and no default list configured in options"
             )
+        try:
+            await coordinator.api.async_add_item(list_id, call.data[ATTR_TEXT])
         except GoogleKeepError as err:
             raise HomeAssistantError(str(err)) from err
         await coordinator.async_request_refresh()

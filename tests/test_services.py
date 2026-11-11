@@ -68,6 +68,22 @@ async def test_add_item_service(hass, mock_config_entry, mock_api):
     mock_api.async_add_item.assert_called_once_with("list-1", "Butter")
 
 
+async def test_add_item_service_default_list(hass, mock_config_entry, mock_api):
+    hass.config_entries.async_update_entry(
+        mock_config_entry, options={"default_list": "default-list-id"}
+    )
+    await _setup_integration(hass, mock_config_entry, mock_api)
+
+    await hass.services.async_call(
+        DOMAIN,
+        "add_item",
+        {"text": "Apples"},
+        blocking=True,
+    )
+
+    mock_api.async_add_item.assert_called_once_with("default-list-id", "Apples")
+
+
 async def test_complete_item_service(hass, mock_config_entry, mock_api):
     await _setup_integration(hass, mock_config_entry, mock_api)
 

@@ -12,9 +12,11 @@ from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 
 from .api import GoogleKeepAPI
 from .const import (
+    CONF_AUTO_SYNC,
     CONF_DEVICE_ID,
     CONF_MASTER_TOKEN,
     CONF_UPDATE_INTERVAL,
+    DEFAULT_AUTO_SYNC,
     DEFAULT_UPDATE_INTERVAL_MINUTES,
     DOMAIN,
     LOGGER_NAME,
@@ -64,7 +66,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: GoogleKeepConfigEntry) -
 async def _async_update_listener(hass: HomeAssistant, entry: GoogleKeepConfigEntry) -> None:
     """Reload the config entry when options change (interval, filters, ...)."""
     interval = entry.options.get(CONF_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL_MINUTES)
-    entry.runtime_data.set_update_interval(interval)
+    auto_sync = entry.options.get(CONF_AUTO_SYNC, DEFAULT_AUTO_SYNC)
+    entry.runtime_data.set_update_interval(interval, auto_sync)
     await entry.runtime_data.async_request_refresh()
 
 

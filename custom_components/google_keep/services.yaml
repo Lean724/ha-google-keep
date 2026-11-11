@@ -76,8 +76,8 @@ add_item:
   fields:
     list_id:
       name: List ID
-      description: The id of the target list (see the sensor's "id" attribute).
-      required: true
+      description: The id of the target list (optional if a default list is set in integration options).
+      required: false
       selector:
         text:
     text:

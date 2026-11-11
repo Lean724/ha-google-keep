@@ -57,7 +57,7 @@ STEP_USER_SCHEMA = vol.Schema(
 )
 
 
-async def _validate_and_get_token(hass, user_input: dict[str, Any]) -> str:
+async def _validate_and_get_token(hass, user_input: dict[str, Any]) -> tuple[str, str]:
     """Attempt a login, raising GoogleKeepAuthError/GoogleKeepConnectionError on failure."""
     device_id = user_input.get(CONF_DEVICE_ID) or uuid.uuid4().hex
     api = GoogleKeepAPI(
@@ -68,7 +68,7 @@ async def _validate_and_get_token(hass, user_input: dict[str, Any]) -> str:
         device_id=device_id,
     )
     token = await api.async_test_credentials()
-    return token
+    return token, device_id
 
 
 class GoogleKeepConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -93,7 +93,7 @@ class GoogleKeepConfigFlow(ConfigFlow, domain=DOMAIN):
                 await self.async_set_unique_id(user_input[CONF_EMAIL].lower())
                 self._abort_if_unique_id_configured()
                 try:
-                    token = await _validate_and_get_token(self.hass, user_input)
+                    token, device_id = await _validate_and_get_token(self.hass, user_input)
                 except GoogleKeepAuthError:
                     errors["base"] = "invalid_auth"
                 except GoogleKeepConnectionError:
@@ -102,7 +102,11 @@ class GoogleKeepConfigFlow(ConfigFlow, domain=DOMAIN):
                     _LOGGER.exception("Unexpected error during Google Keep login")
                     errors["base"] = "unknown"
                 else:
-                    data = {**user_input, CONF_MASTER_TOKEN: token}
+                    data = {
+                        **user_input,
+                        CONF_MASTER_TOKEN: token,
+                        CONF_DEVICE_ID: device_id,
+                    }
                     data.pop(CONF_PASSWORD, None)
                     return self.async_create_entry(
                         title=user_input[CONF_EMAIL], data=data
@@ -127,31 +131,38 @@ class GoogleKeepConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            merged = {**self._data, **user_input}
-            if user_input.get(CONF_PASSWORD) and not user_input.get(CONF_MASTER_TOKEN):
-                merged.pop(CONF_MASTER_TOKEN, None)
-            try:
-                token = await _validate_and_get_token(self.hass, merged)
-            except GoogleKeepAuthError:
-                errors["base"] = "invalid_auth"
-            except GoogleKeepConnectionError:
-                errors["base"] = "cannot_connect"
-            except Exception:  # noqa: BLE001
-                _LOGGER.exception("Unexpected error during Google Keep reauth")
-                errors["base"] = "unknown"
+            if not user_input.get(CONF_PASSWORD) and not user_input.get(
+                CONF_MASTER_TOKEN
+            ):
+                errors["base"] = "missing_credentials"
             else:
-                merged[CONF_MASTER_TOKEN] = token
-                merged.pop(CONF_PASSWORD, None)
-                assert self._reauth_entry is not None
-                return self.async_update_reload_and_abort(
-                    self._reauth_entry, data=merged
-                )
+                merged = {**self._data, **user_input}
+                if user_input.get(CONF_PASSWORD) and not user_input.get(CONF_MASTER_TOKEN):
+                    merged.pop(CONF_MASTER_TOKEN, None)
+                try:
+                    token, device_id = await _validate_and_get_token(self.hass, merged)
+                except GoogleKeepAuthError:
+                    errors["base"] = "invalid_auth"
+                except GoogleKeepConnectionError:
+                    errors["base"] = "cannot_connect"
+                except Exception:  # noqa: BLE001
+                    _LOGGER.exception("Unexpected error during Google Keep reauth")
+                    errors["base"] = "unknown"
+                else:
+                    merged[CONF_MASTER_TOKEN] = token
+                    merged[CONF_DEVICE_ID] = device_id
+                    merged.pop(CONF_PASSWORD, None)
+                    assert self._reauth_entry is not None
+                    return self.async_update_reload_and_abort(
+                        self._reauth_entry, data=merged
+                    )
 
         return self.async_show_form(
             step_id="reauth_confirm",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_PASSWORD): str,
+                    vol.Optional(CONF_PASSWORD): str,
+                    vol.Optional(CONF_MASTER_TOKEN): str,
                 }
             ),
             errors=errors,
@@ -166,7 +177,7 @@ class GoogleKeepConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             try:
-                token = await _validate_and_get_token(self.hass, user_input)
+                token, device_id = await _validate_and_get_token(self.hass, user_input)
             except GoogleKeepAuthError:
                 errors["base"] = "invalid_auth"
             except GoogleKeepConnectionError:
@@ -175,7 +186,11 @@ class GoogleKeepConfigFlow(ConfigFlow, domain=DOMAIN):
                 _LOGGER.exception("Unexpected error during Google Keep reconfigure")
                 errors["base"] = "unknown"
             else:
-                data = {**user_input, CONF_MASTER_TOKEN: token}
+                data = {
+                    **user_input,
+                    CONF_MASTER_TOKEN: token,
+                    CONF_DEVICE_ID: device_id,
+                }
                 data.pop(CONF_PASSWORD, None)
                 return self.async_update_reload_and_abort(
                     entry, data=data, unique_id=user_input[CONF_EMAIL].lower()

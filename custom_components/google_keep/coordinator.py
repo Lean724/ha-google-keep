@@ -6,15 +6,18 @@ from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import GoogleKeepAPI, KeepListData
 from .const import (
+    CONF_AUTO_SYNC,
     CONF_COLOR_FILTER,
     CONF_LABEL_FILTER,
     CONF_SHOW_ARCHIVED,
     CONF_SHOW_TRASHED,
     CONF_UPDATE_INTERVAL,
+    DEFAULT_AUTO_SYNC,
     DEFAULT_SHOW_ARCHIVED,
     DEFAULT_SHOW_TRASHED,
     DOMAIN,
@@ -48,9 +51,10 @@ class GoogleKeepCoordinator(DataUpdateCoordinator[dict[str, KeepListData]]):
         interval_minutes = entry.options.get(
             CONF_UPDATE_INTERVAL, entry.data.get(CONF_UPDATE_INTERVAL, 5)
         )
+        auto_sync = entry.options.get(CONF_AUTO_SYNC, DEFAULT_AUTO_SYNC)
         update_interval = (
             None
-            if interval_minutes == MANUAL_UPDATE_INTERVAL
+            if (interval_minutes == MANUAL_UPDATE_INTERVAL or not auto_sync)
             else timedelta(minutes=interval_minutes)
         )
 
@@ -61,20 +65,20 @@ class GoogleKeepCoordinator(DataUpdateCoordinator[dict[str, KeepListData]]):
             update_interval=update_interval,
         )
 
-    def set_update_interval(self, minutes: int) -> None:
+    def set_update_interval(self, minutes: int, auto_sync: bool = True) -> None:
         """Reconfigure polling interval, e.g. after an options update."""
         self.update_interval = (
-            None if minutes == MANUAL_UPDATE_INTERVAL else timedelta(minutes=minutes)
+            None
+            if (minutes == MANUAL_UPDATE_INTERVAL or not auto_sync)
+            else timedelta(minutes=minutes)
         )
 
     async def _async_update_data(self) -> dict[str, KeepListData]:
         try:
             nodes = await self.api.async_sync()
-        except GoogleKeepTokenExpiredError as err:
+        except (GoogleKeepTokenExpiredError, GoogleKeepAuthError) as err:
             # Signals config_entries to start a reauth flow.
-            raise UpdateFailed(str(err)) from err
-        except GoogleKeepAuthError as err:
-            raise UpdateFailed(str(err)) from err
+            raise ConfigEntryAuthFailed(str(err)) from err
         except GoogleKeepRateLimitError as err:
             _LOGGER.warning("Google Keep rate limit hit, will retry later: %s", err)
             raise UpdateFailed(str(err)) from err

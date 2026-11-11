@@ -66,6 +66,25 @@ async def test_complete_todo_item_calls_api(hass, mock_config_entry, mock_api):
     )
 
 
+async def test_update_todo_item_text_calls_api(hass, mock_config_entry, mock_api):
+    await _setup_integration(hass, mock_config_entry, mock_api)
+
+    await hass.services.async_call(
+        "todo",
+        "update_item",
+        {
+            "item": "item-1",
+            "rename": "Almond milk",
+            "entity_id": "todo.shopping_list",
+        },
+        blocking=True,
+    )
+
+    mock_api.async_update_item.assert_called_once_with(
+        "list-1", "item-1", text="Almond milk", checked=False
+    )
+
+
 async def test_remove_todo_item_calls_api(hass, mock_config_entry, mock_api):
     await _setup_integration(hass, mock_config_entry, mock_api)
 
