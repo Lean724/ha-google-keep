@@ -172,9 +172,10 @@ class GoogleKeepAPI:
                 KeepListItem(id=item.id, text=item.text, checked=item.checked)
                 for item in node.items
             ]
-        color = node.color.value if isinstance(node.color, ColorValue) else str(
-            node.color
+        raw_color = (
+            node.color.value if isinstance(node.color, ColorValue) else str(node.color)
         )
+        color = raw_color.lower().replace("_", "")
         return KeepListData(
             id=node.id,
             title=node.title,
@@ -207,6 +208,17 @@ class GoogleKeepAPI:
             self._create_note, title, text, color, labels
         )
 
+    @staticmethod
+    def _resolve_color(color: str) -> ColorValue:
+        normalized = color.lower().replace("_", "")
+        for member in ColorValue:
+            if (
+                member.name.lower().replace("_", "") == normalized
+                or str(member.value).lower().replace("_", "") == normalized
+            ):
+                return member
+        return ColorValue(color)
+
     @_wrap_gkeepapi_errors
     def _create_note(
         self,
@@ -217,7 +229,7 @@ class GoogleKeepAPI:
     ) -> str:
         note = self._keep.createNote(title, text)
         if color:
-            note.color = ColorValue(color)
+            note.color = self._resolve_color(color)
         if labels:
             for label_name in labels:
                 label = self._keep.findLabel(label_name) or self._keep.createLabel(
@@ -296,6 +308,36 @@ class GoogleKeepAPI:
         if item is None:
             raise GoogleKeepNotFoundError(f"Item '{item_id}' was not found")
         item.checked = checked
+        self._keep.sync()
+
+    async def async_update_item(
+        self,
+        list_id: str,
+        item_id: str,
+        *,
+        text: str | None = None,
+        checked: bool | None = None,
+    ) -> None:
+        await self._hass.async_add_executor_job(
+            self._update_item, list_id, item_id, text, checked
+        )
+
+    @_wrap_gkeepapi_errors
+    def _update_item(
+        self,
+        list_id: str,
+        item_id: str,
+        text: str | None,
+        checked: bool | None,
+    ) -> None:
+        keep_list = self._get_list(list_id)
+        item = next((i for i in keep_list.items if i.id == item_id), None)
+        if item is None:
+            raise GoogleKeepNotFoundError(f"Item '{item_id}' was not found")
+        if text is not None:
+            item.text = text
+        if checked is not None:
+            item.checked = checked
         self._keep.sync()
 
     async def async_set_archived(self, note_id: str, archived: bool) -> None:

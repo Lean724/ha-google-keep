@@ -39,7 +39,6 @@ async def async_setup_entry(
 class GoogleKeepListSensor(CoordinatorEntity, SensorEntity):
     """Represents a single Google Keep list or note as a sensor."""
 
-    _attr_has_entity_name = True
     _attr_icon = "mdi:google-keep"
 
     def __init__(self, coordinator, entry: GoogleKeepConfigEntry, note_id: str) -> None:
@@ -81,6 +80,7 @@ class GoogleKeepListSensor(CoordinatorEntity, SensorEntity):
         return {
             "title": node.title,
             "id": node.id,
+            "text": node.text,
             "item_count": node.item_count,
             "checked_items": node.checked_items,
             "unchecked_items": node.unchecked_items,

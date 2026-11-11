@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import logging
 
+from typing import TypeAlias
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_EMAIL, Platform
 from homeassistant.core import HomeAssistant
@@ -25,7 +27,7 @@ _LOGGER = logging.getLogger(LOGGER_NAME)
 
 PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.TODO, Platform.BINARY_SENSOR]
 
-type GoogleKeepConfigEntry = ConfigEntry[GoogleKeepCoordinator]
+GoogleKeepConfigEntry: TypeAlias = ConfigEntry[GoogleKeepCoordinator]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: GoogleKeepConfigEntry) -> bool:

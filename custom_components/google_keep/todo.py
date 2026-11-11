@@ -45,7 +45,6 @@ async def async_setup_entry(
 class GoogleKeepTodoListEntity(CoordinatorEntity, TodoListEntity):
     """A single Google Keep checklist, exposed as a Home Assistant Todo List."""
 
-    _attr_has_entity_name = True
     _attr_icon = "mdi:google-keep"
     _attr_supported_features = (
         TodoListEntityFeature.CREATE_TODO_ITEM
@@ -104,11 +103,28 @@ class GoogleKeepTodoListEntity(CoordinatorEntity, TodoListEntity):
         await self.coordinator.async_request_refresh()
 
     async def async_update_todo_item(self, item: TodoItem) -> None:
-        checked = item.status == TodoItemStatus.COMPLETED
+        node = self._node
+        existing = (
+            next((i for i in node.items if i.id == item.uid), None) if node else None
+        )
+        checked = (
+            item.status == TodoItemStatus.COMPLETED
+            if item.status is not None
+            else (existing.checked if existing else False)
+        )
         try:
-            await self.coordinator.api.async_set_item_checked(
-                self._note_id, item.uid, checked
-            )
+            if (
+                item.summary is not None
+                and existing is not None
+                and item.summary != existing.text
+            ):
+                await self.coordinator.api.async_update_item(
+                    self._note_id, item.uid, text=item.summary, checked=checked
+                )
+            else:
+                await self.coordinator.api.async_set_item_checked(
+                    self._note_id, item.uid, checked
+                )
         except GoogleKeepError as err:
             raise HomeAssistantError(str(err)) from err
         await self.coordinator.async_request_refresh()

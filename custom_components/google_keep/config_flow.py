@@ -128,6 +128,8 @@ class GoogleKeepConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             merged = {**self._data, **user_input}
+            if user_input.get(CONF_PASSWORD) and not user_input.get(CONF_MASTER_TOKEN):
+                merged.pop(CONF_MASTER_TOKEN, None)
             try:
                 token = await _validate_and_get_token(self.hass, merged)
             except GoogleKeepAuthError:
@@ -210,8 +212,10 @@ class GoogleKeepOptionsFlow(OptionsFlow):
             {
                 vol.Optional(
                     CONF_UPDATE_INTERVAL,
-                    default=current.get(
-                        CONF_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL_MINUTES
+                    default=str(
+                        current.get(
+                            CONF_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL_MINUTES
+                        )
                     ),
                 ): SelectSelector(
                     SelectSelectorConfig(

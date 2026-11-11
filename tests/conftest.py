@@ -84,6 +84,7 @@ def mock_api(sample_list_data):
     api.async_add_item = AsyncMock(return_value="new-item-id")
     api.async_remove_item = AsyncMock(return_value=None)
     api.async_set_item_checked = AsyncMock(return_value=None)
+    api.async_update_item = AsyncMock(return_value=None)
     api.async_set_archived = AsyncMock(return_value=None)
     api.async_set_trashed = AsyncMock(return_value=None)
     api.async_close = AsyncMock(return_value=None)

@@ -104,7 +104,8 @@ class GoogleKeepCoordinator(DataUpdateCoordinator[dict[str, KeepListData]]):
                 continue
             filtered[node.id] = node
 
-        self._fire_change_events(filtered)
+        if self.data is not None:
+            self._fire_change_events(filtered)
         self._previous_ids = set(filtered)
 
         self.hass.bus.async_fire(EVENT_SYNC_FINISHED, {"count": len(filtered)})
