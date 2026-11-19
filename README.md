@@ -1,9 +1,6 @@
 # Google Keep para Home Assistant
 
-Integración custom para Home Assistant que conecta con **Google Keep** usando la
-librería no oficial [`gkeepapi`](https://github.com/kiwiz/gkeepapi), permitiendo
-leer y editar notas y checklists desde Home Assistant sin depender de servicios
-externos como IFTTT o Google Tasks.
+Integración de **Google Keep para Home Assistant** que conecta con tu cuenta mediante la librería no oficial [`gkeepapi`](https://github.com/kiwiz/gkeepapi). Permite sincronizar notas, checklists y listas de tareas de Google Keep con entidades y servicios de Home Assistant, sin depender de IFTTT o Google Tasks.
 
 > ⚠️ `gkeepapi` es una librería **no oficial**. Google puede cambiar su API
 > interna en cualquier momento y romper la sincronización. Ver la sección
