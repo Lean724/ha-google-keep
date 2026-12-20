@@ -16,7 +16,7 @@ async def test_first_refresh_populates_data(hass, mock_config_entry, mock_api):
     mock_config_entry.add_to_hass(hass)
     coordinator = GoogleKeepCoordinator(hass, mock_config_entry, mock_api)
 
-    await coordinator.async_config_entry_first_refresh()
+    await coordinator.async_refresh()
 
     assert coordinator.last_update_success is True
     assert set(coordinator.data) == {"list-1", "note-1"}
@@ -28,7 +28,7 @@ async def test_archived_notes_filtered_by_default(hass, mock_config_entry, mock_
     mock_config_entry.add_to_hass(hass)
     coordinator = GoogleKeepCoordinator(hass, mock_config_entry, mock_api)
 
-    await coordinator.async_config_entry_first_refresh()
+    await coordinator.async_refresh()
 
     assert "list-1" not in coordinator.data
     assert "note-1" in coordinator.data
@@ -45,7 +45,7 @@ async def test_archived_notes_shown_when_option_enabled(
     )
     coordinator = GoogleKeepCoordinator(hass, mock_config_entry, mock_api)
 
-    await coordinator.async_config_entry_first_refresh()
+    await coordinator.async_refresh()
 
     assert "list-1" in coordinator.data
 
