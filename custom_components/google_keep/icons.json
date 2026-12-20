@@ -1,25 +1,4 @@
 {
-  "entity": {
-    "sensor": {
-      "_": {
-        "default": "mdi:google-keep"
-      }
-    },
-    "todo": {
-      "_": {
-        "default": "mdi:google-keep"
-      }
-    },
-    "binary_sensor": {
-      "_": {
-        "default": "mdi:checkbox-marked-circle-outline",
-        "state": {
-          "on": "mdi:checkbox-marked-circle",
-          "off": "mdi:checkbox-blank-circle-outline"
-        }
-      }
-    }
-  },
   "services": {
     "sync": "mdi:sync",
     "create_note": "mdi:note-plus",
