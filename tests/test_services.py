@@ -7,7 +7,8 @@ from custom_components.google_keep.const import DOMAIN
 
 
 async def _setup_integration(hass, mock_config_entry, mock_api):
-    mock_config_entry.add_to_hass(hass)
+    if hass.config_entries.async_get_entry(mock_config_entry.entry_id) is None:
+        mock_config_entry.add_to_hass(hass)
     with patch(
         "custom_components.google_keep.GoogleKeepAPI", return_value=mock_api
     ):
@@ -69,6 +70,7 @@ async def test_add_item_service(hass, mock_config_entry, mock_api):
 
 
 async def test_add_item_service_default_list(hass, mock_config_entry, mock_api):
+    mock_config_entry.add_to_hass(hass)
     hass.config_entries.async_update_entry(
         mock_config_entry, options={"default_list": "default-list-id"}
     )

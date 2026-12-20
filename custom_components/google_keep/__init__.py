@@ -5,7 +5,7 @@ import logging
 
 from typing import TypeAlias
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_EMAIL, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
@@ -76,6 +76,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: GoogleKeepConfigEntry) 
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
         await entry.runtime_data.api.async_close()
-        if not hass.config_entries.async_entries(DOMAIN):
+        other_loaded = [
+            e
+            for e in hass.config_entries.async_entries(DOMAIN)
+            if e.entry_id != entry.entry_id and e.state is ConfigEntryState.LOADED
+        ]
+        if not other_loaded:
             async_unload_services(hass)
     return unloaded

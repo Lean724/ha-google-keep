@@ -71,10 +71,10 @@ async def test_connection_error_raises_update_failed(hass, mock_config_entry, mo
 
 
 async def test_manual_interval_disables_polling(hass, mock_config_entry, mock_api):
+    mock_config_entry.add_to_hass(hass)
     hass.config_entries.async_update_entry(
         mock_config_entry, options={"update_interval": 0}
     )
-    mock_config_entry.add_to_hass(hass)
     coordinator = GoogleKeepCoordinator(hass, mock_config_entry, mock_api)
 
     assert coordinator.update_interval is None

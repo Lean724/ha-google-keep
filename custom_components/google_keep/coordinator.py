@@ -63,6 +63,7 @@ class GoogleKeepCoordinator(DataUpdateCoordinator[dict[str, KeepListData]]):
             _LOGGER,
             name=DOMAIN,
             update_interval=update_interval,
+            config_entry=entry,
         )
 
     def set_update_interval(self, minutes: int, auto_sync: bool = True) -> None:
